@@ -39,8 +39,12 @@ public static class CSharpChannel
     }
 
     /// <summary>Turn the channel on; returns the resulting settings.</summary>
-    public static Settings Enable(string path)
+    public static Settings Enable(string path) => Enable(path, MachinePolicy.Read());
+
+    /// <summary>Under a read-only machine policy nothing is written: the switch can't widen access (EIP fork).</summary>
+    public static Settings Enable(string path, MachinePolicy policy)
     {
+        if (policy.ForcesReadOnly) return Settings.Load(path, policy);
         var o = ReadObject(path);
         if (IsOn(Settings.Parse(o.ToJsonString(), path))) return Settings.Load(path);
         if (o[RestoreKey] == null) o[RestoreKey] = Hz.Str(o, "permission_profile") ?? Settings.ProfileName(PermissionProfile.SafeWrite);
@@ -70,8 +74,11 @@ public static class CSharpChannel
     public static bool IsFullWriteOn(Settings s) => !s.FailedClosed && !s.Paused && s.Profile >= PermissionProfile.FullWrite;
 
     /// <summary>Raise the profile to full_write (never lowers an unsafe_code profile); remembers the previous profile.</summary>
-    public static Settings EnableFullWrite(string path)
+    public static Settings EnableFullWrite(string path) => EnableFullWrite(path, MachinePolicy.Read());
+
+    public static Settings EnableFullWrite(string path, MachinePolicy policy)
     {
+        if (policy.ForcesReadOnly) return Settings.Load(path, policy);
         var o = ReadObject(path);
         if (IsFullWriteOn(Settings.Parse(o.ToJsonString(), path))) return Settings.Load(path);
         if (o[RestoreKey] == null) o[RestoreKey] = Hz.Str(o, "permission_profile") ?? Settings.ProfileName(PermissionProfile.SafeWrite);

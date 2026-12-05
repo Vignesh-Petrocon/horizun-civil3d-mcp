@@ -59,9 +59,37 @@ public sealed class Settings
         _ => null,
     };
 
+    /// <summary>EIP fork: the computer's machine policy (HKLM) that forced read-only, if any.</summary>
+    public MachinePolicy Policy { get; init; } = MachinePolicy.None;
+
     public static Settings Load() => Load(HorizunPaths.SettingsFile());
 
-    public static Settings Load(string path)
+    /// <summary>settings.json, then the machine policy over it. Every effective read goes through here.</summary>
+    public static Settings Load(string path) => Load(path, MachinePolicy.Read());
+
+    public static Settings Load(string path, MachinePolicy policy) => ApplyPolicy(LoadFile(path), policy);
+
+    /// <summary>
+    /// A read-only machine policy wins over settings.json: read-only profile and no C#. The file's pause and tool
+    /// lists only narrow access further, so they are kept.
+    /// </summary>
+    public static Settings ApplyPolicy(Settings file, MachinePolicy policy)
+    {
+        if (!policy.ForcesReadOnly) return file;
+        return new Settings
+        {
+            Profile = PermissionProfile.ReadOnly,
+            AllowedTools = file.AllowedTools,
+            DeniedTools = file.DeniedTools,
+            EnableExecuteCSharp = false,
+            Paused = file.Paused,
+            Source = "machine policy " + policy.Detail + (policy.State == MachinePolicyState.Unreadable ? "; failing closed to read_only" : ""),
+            FailedClosed = file.FailedClosed || policy.State == MachinePolicyState.Unreadable,
+            Policy = policy,
+        };
+    }
+
+    private static Settings LoadFile(string path)
     {
         if (Directory.Exists(path)) return Closed(path, "is a directory, not a settings file");
         string text;
@@ -187,6 +215,8 @@ public sealed class Settings
             return "'" + toolName + "' is listed in denied_tools in " + HorizunPaths.SettingsFile() + ". Nothing ran.";
         if (AllowedTools.Count > 0 && !AllowedTools.Contains(toolName, StringComparer.Ordinal) && toolName != "horizun_c3d_health")
             return "'" + toolName + "' is not in the allowed_tools allowlist in " + HorizunPaths.SettingsFile() + ". Nothing ran.";
+        if (Policy.ForcesReadOnly && effect > ToolEffect.HostState)
+            return "Read-only is enforced by this computer's policy (" + Policy.Detail + "); ask your IT administrator. Nothing ran.";
         if (effect > MaxEffect(Profile))
             return "The permission profile is '" + ProfileName(Profile) + "' (" + Source + "), which does not allow " +
                    EffectWords(effect) + ". Nothing ran. The drawing owner can raise it by setting \"permission_profile\": \"" +
@@ -222,6 +252,7 @@ public sealed class Settings
         ["denied_tools"] = Hz.Strings(DeniedTools),
         ["source"] = Source,
         ["failed_closed"] = FailedClosed,
+        ["machine_policy"] = Policy.ForcesReadOnly ? Policy.Detail : null,
         ["settings_path"] = HorizunPaths.SettingsFile(),
     };
 }
