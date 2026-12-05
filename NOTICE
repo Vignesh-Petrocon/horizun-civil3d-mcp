@@ -12,3 +12,7 @@ The Autodesk AutoCAD and Civil 3D APIs are REFERENCED at build time and are
 NEVER redistributed by this project. AutoCAD, Civil 3D and Autodesk are
 trademarks of Autodesk, Inc. This project is not affiliated with, endorsed by,
 or sponsored by Autodesk, Inc.
+
+Modified by Petrocon (EIP fork, branch eip/machine-policy, 2026-12-05): an HKLM
+machine policy (HKLM\SOFTWARE\Policies\HorizunCivil3DMcp ReadOnly = 1) forces the
+read_only profile and keeps the C# escape hatch off. See eip/README.md.
