@@ -6,7 +6,7 @@ import hashlib, json, os, sys, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = "horizun-civil3d-mcp"
-VERSION = "0.9.8"
+VERSION = "0.9.9"
 
 server_dir, plugin_dir, out = sys.argv[1:4]
 
