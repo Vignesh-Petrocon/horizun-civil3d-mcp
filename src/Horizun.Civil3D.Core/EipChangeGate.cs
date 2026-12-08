@@ -93,8 +93,8 @@ public sealed class EipChangeGate
         {
             Event(go, "refused-never");
             go.Code = EipCodes.Never;
-            go.Message = "EIP doesn't let AI apps use " + what + " in Civil 3D (saving, exporting, erasing, purging, data shortcuts and " +
-                         "C# stay with the person). Nothing ran. You can still read the drawing.";
+            go.Message = what + " is never available to AI apps through EIP: no setting allows it (saving, exporting, erasing, purging, data shortcuts and " +
+                         "C# stay with the person). Nothing ran. Ask the person to do it themselves in Civil 3D. You can still read the drawing.";
             return go;
         }
 
@@ -126,7 +126,7 @@ public sealed class EipChangeGate
                 return go;
             case "denied":
                 go.Code = EipCodes.ApprovalDenied;
-                go.Message = "The person denied " + what + " in the EIP Tools Store, so it didn't run.";
+                go.Message = "The person denied " + what + " in the EIP Tools Store, so it didn't run. The same request stays denied for up to 10 minutes; after that, sending it again asks the person again.";
                 return go;
             case "refused":
                 go.Code = EipCodes.NotAllowed;
