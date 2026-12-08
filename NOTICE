@@ -16,3 +16,8 @@ or sponsored by Autodesk, Inc.
 Modified by Petrocon (EIP fork, branch eip/machine-policy, 2026-12-05): an HKLM
 machine policy (HKLM\SOFTWARE\Policies\HorizunCivil3DMcp ReadOnly = 1) forces the
 read_only profile and keeps the C# escape hatch off. See eip/README.md.
+
+Modified by Petrocon (EIP fork, branch eip/addin-approval, 2026-12-08, EIP decision DEC-0135): the person approves
+each applied drawing edit from any client, through the EIP Tools Store (src/Horizun.Civil3D.Core/EipChangeGate.cs,
+called from src/Horizun.Civil3D.Plugin/Dispatcher.cs); saving, exports, erasing entities or points, purge, data
+shortcuts and C# are refused. eip/eip-act.json is EIP's act section, built from the contract. See eip/README.md.

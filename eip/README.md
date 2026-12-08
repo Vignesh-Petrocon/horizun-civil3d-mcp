@@ -19,6 +19,23 @@ One thing, on branch `eip/machine-policy` from tag `v0.9.7`:
 Only administrators can write under `HKLM\SOFTWARE\Policies` (Group Policy, Intune), so neither the person nor an AI
 app can lift it. EIP's launcher refuses to start the server where the policy is missing.
 
+And on branch `eip/addin-approval` (EIP decision DEC-0135), **the person approves each change, from any client**.
+Unless the policy makes Civil 3D read-only, the plug-in checks every applied write on the pipe thread, before it is
+queued (`src/Horizun.Civil3D.Core/EipChangeGate.cs`, called from `Dispatcher.Invoke`):
+- a typed drawing edit (SafeWrite) with `dry_run: false` is asked of the person through the EIP Tools Store. The first
+  call is refused with `approval_pending`, and the dry run's confirmation token stays valid; once the person allows it
+  there, the same call runs, once. `approval_denied` and `eip_not_allowed` (the organisation, the licence or the
+  computer doesn't allow changes) don't run;
+- saving, exports, plotting, erasing entities or points, purge, data shortcuts (FullWrite) and C# (UnsafeCode) are
+  refused with `eip_never`;
+- dry runs and reads pass as before;
+- without the EIP Tools Store 1.11.0 or later running as the person, which checks the licence before asking, every
+  applied write is refused with `eip_unavailable`. Only the installed Tools Store's own process is trusted on its pipe.
+
+`settings.json` still narrows what runs (pause, tool lists, permission profile): the gate only adds a question. With no
+policy key at all, writes need the same approval. EIP's act section, `eip/eip-act.json`, is built from the contract
+(`EipActSection`) and a test keeps the two equal: rebuild it with `HZ_WRITE_EIP_ACT=1` after a contract change.
+
 ## Building the EIP package (Civil 3D 2026)
 
 Civil 3D 2026 from update 2026.2.2 runs .NET 10, so the plug-in is built for net10. Autodesk's reference DLLs come from

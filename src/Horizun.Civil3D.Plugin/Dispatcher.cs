@@ -31,6 +31,9 @@ internal sealed class Dispatcher
     private readonly int _year;
 
     public RequestGate Gate { get; } = new();
+
+    /// <summary>EIP fork (DEC-0135): the person approves each change through the EIP Tools Store.</summary>
+    public EipChangeGate ChangeGate { get; set; } = EipChangeGate.ForThisComputer();
     public string? LastCommand { get; private set; }
     public DateTime? LastCommandUtc { get; private set; }
 
@@ -52,6 +55,13 @@ internal sealed class Dispatcher
         var refusal = settings.Refusal(contract.Name, contract.EffectFor(parameters));
         if (refusal != null)
             return Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.PermissionDenied, refusal));
+
+        // EIP fork (DEC-0135): every change is approved by the person through the EIP Tools Store, whichever client sends
+        // it. Asked here on the pipe thread, before queueing, so a slow or missing Tools Store never holds up Civil 3D and a
+        // refusal leaves the confirmation token unused.
+        var eip = ChangeGate.Check(contract, parameters);
+        if (eip.Refused)
+            return Wire.Reply(wireId, CommandResult.Fail(eip.Code!, eip.Message!));
 
         var r = Gate.Begin(wireId, command, parameters, out var full);
         if (r == null) return Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.QueueFull, full!));
@@ -91,6 +101,7 @@ internal sealed class Dispatcher
         }
 
         var result = r.Result ?? CommandResult.Fail(ErrorCodes.Internal, "The command finished without a result.");
+        if (result.Success) ChangeGate.Ran(eip);
         return Wire.Reply(wireId, result, r.HostMessages, Queue(r, sw));
     }
 
