@@ -75,6 +75,7 @@ public class EipChangeGateTests
         var broker = new FakeBroker();
         var outcome = Gate(broker).Check(tool, Args(never!, dryRun: false));
         Assert.Equal(EipCodes.Never, outcome.Code);
+        Assert.Contains("no setting allows it", outcome.Message); // DEC-0138: not a switch anyone can turn on
         // Whatever dry_run says: a never call doesn't depend on the command treating it as a preview.
         Assert.Equal(EipCodes.Never, Gate(broker).Check(tool, Args(never!, dryRun: null)).Code);
         Assert.Equal(EipCodes.Never, Gate(broker).Check(tool, Args(never!, dryRun: true)).Code);
