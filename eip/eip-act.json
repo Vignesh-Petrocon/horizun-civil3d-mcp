@@ -1,0 +1,282 @@
+{
+  "horizun_c3d_alignment": {
+    "argument": "action",
+    "values": {
+      "create_by_pis": "act",
+      "create_from_polyline": "act",
+      "create_offset": "act",
+      "get": "read",
+      "station_offset": "read"
+    }
+  },
+  "horizun_c3d_audit": "read",
+  "horizun_c3d_blocks": {
+    "argument": "action",
+    "values": {
+      "define": "act",
+      "import": "act",
+      "insert": "act",
+      "list": "read",
+      "references": "read",
+      "set_attributes": "act",
+      "set_dynamic": "act"
+    }
+  },
+  "horizun_c3d_cad_styles": {
+    "argument": "action",
+    "values": {
+      "dim_create": "act",
+      "dim_set": "act",
+      "linetype_load": "act",
+      "list": "read",
+      "mleader_create": "act",
+      "scale_add": "act",
+      "set_current": "act",
+      "text_create": "act",
+      "text_set": "act"
+    }
+  },
+  "horizun_c3d_capabilities": "read",
+  "horizun_c3d_cleanup": {
+    "argument": "action",
+    "values": {
+      "drawing_report": "read",
+      "purge": "never",
+      "purge_preview": "read",
+      "standards_check": "read",
+      "xref_reload": "act",
+      "xrefs": "read"
+    }
+  },
+  "horizun_c3d_corridor": {
+    "argument": "action",
+    "values": {
+      "add_region": "act",
+      "applied_geometry": "read",
+      "assembly_create": "act",
+      "assembly_import": "act",
+      "assembly_list": "read",
+      "create": "act",
+      "create_surface": "act",
+      "get": "read",
+      "get_targets": "read",
+      "merge_regions": "act",
+      "rebuild": "act",
+      "region_quantities": "read",
+      "set_targets": "act",
+      "split_region": "act"
+    }
+  },
+  "horizun_c3d_dimensions": {
+    "argument": "action",
+    "values": {
+      "aligned": "act",
+      "angular": "act",
+      "chain": "act",
+      "diameter": "act",
+      "linear": "act",
+      "list": "read",
+      "mleader": "act",
+      "ordinate": "act",
+      "radial": "act",
+      "set_text": "act"
+    }
+  },
+  "horizun_c3d_document": {
+    "argument": "action",
+    "values": {
+      "geo": "read",
+      "info": "read",
+      "list_open": "read",
+      "object_census": "read",
+      "save": "never",
+      "undo_last": "act"
+    }
+  },
+  "horizun_c3d_entities": {
+    "argument": "action",
+    "values": {
+      "draw": "act",
+      "erase": "never",
+      "explode": "act",
+      "get": "read",
+      "join": "act",
+      "offset": "act",
+      "query": "read",
+      "set_properties": "act",
+      "transform": "act"
+    }
+  },
+  "horizun_c3d_exchange": {
+    "argument": "action",
+    "values": {
+      "export_dwg": "never",
+      "export_landxml": "never",
+      "export_revit": "never",
+      "shortcuts_project": "never",
+      "shortcuts_publish": "never",
+      "shortcuts_reference": "act",
+      "shortcuts_status": "read"
+    }
+  },
+  "horizun_c3d_execute_csharp": "never",
+  "horizun_c3d_feature_line": {
+    "argument": "action",
+    "values": {
+      "create_from_polyline": "act",
+      "export_polyline3d": "act",
+      "rename": "act",
+      "set_elevations": "act"
+    }
+  },
+  "horizun_c3d_grading": {
+    "argument": "action",
+    "values": {
+      "create_geometric": "act"
+    }
+  },
+  "horizun_c3d_health": "read",
+  "horizun_c3d_labels": {
+    "argument": "action",
+    "values": {
+      "alignment_geometry": "act",
+      "alignment_stations": "act",
+      "contour_labels": "act",
+      "erase": "act",
+      "get": "read",
+      "list": "read",
+      "list_styles": "read",
+      "note": "act",
+      "profile_pvis": "act",
+      "segment": "act",
+      "set_text": "act",
+      "station_elevation": "act",
+      "station_offset": "act",
+      "surface_slope": "act",
+      "surface_spot": "act"
+    }
+  },
+  "horizun_c3d_layers": {
+    "argument": "action",
+    "values": {
+      "create": "act",
+      "list": "read",
+      "set": "act",
+      "set_current": "act",
+      "state_restore": "act",
+      "state_save": "act",
+      "states_list": "read"
+    }
+  },
+  "horizun_c3d_layouts": {
+    "argument": "action",
+    "values": {
+      "alignment_viewport": "act",
+      "create": "act",
+      "delete": "never",
+      "devices": "read",
+      "list": "read",
+      "page_setup": "act",
+      "plot_pdf": "never",
+      "refresh_alignment_viewport": "act",
+      "rename": "act",
+      "viewport": "act"
+    }
+  },
+  "horizun_c3d_pipes": {
+    "argument": "action",
+    "values": {
+      "add_pipes": "act",
+      "add_structures": "act",
+      "catalog": "read",
+      "create_network": "act",
+      "list": "read",
+      "pressure_create_network": "act",
+      "pressure_get": "read",
+      "pressure_list": "read",
+      "pressure_rename": "act",
+      "validate": "read"
+    }
+  },
+  "horizun_c3d_points": {
+    "argument": "action",
+    "values": {
+      "apply_csv": "act",
+      "create": "act",
+      "elevations_from_surface": "act",
+      "erase": "never",
+      "export_csv": "never",
+      "export_editable_csv": "never",
+      "group_create": "act",
+      "groups": "read",
+      "import": "act",
+      "list": "read"
+    }
+  },
+  "horizun_c3d_probe": "read",
+  "horizun_c3d_profile": {
+    "argument": "action",
+    "values": {
+      "check_k": "read",
+      "create_from_surface": "act",
+      "create_layout": "act",
+      "create_view": "act",
+      "elevation_at": "read",
+      "get": "read"
+    }
+  },
+  "horizun_c3d_query": {
+    "argument": "action",
+    "values": {
+      "get": "read",
+      "list": "read"
+    }
+  },
+  "horizun_c3d_sections": {
+    "argument": "action",
+    "values": {
+      "create_sample_lines": "act",
+      "create_section_views": "act",
+      "get_section": "read",
+      "list": "read"
+    }
+  },
+  "horizun_c3d_styles": {
+    "argument": "action",
+    "values": {
+      "get": "read",
+      "list": "read"
+    }
+  },
+  "horizun_c3d_surface": {
+    "argument": "action",
+    "values": {
+      "add_data": "act",
+      "apply_elevation_analysis": "act",
+      "apply_slope_analysis": "act",
+      "compare_design": "read",
+      "create_tin": "act",
+      "create_volume": "act",
+      "duplicate_style": "act",
+      "get": "read",
+      "list": "read",
+      "paste": "act",
+      "rebuild": "act",
+      "rename": "act",
+      "sample_elevation": "read",
+      "set_style": "act",
+      "style_display": "act",
+      "volumes_report": "read"
+    }
+  },
+  "horizun_c3d_tables": {
+    "argument": "action",
+    "values": {
+      "create": "act",
+      "get": "read",
+      "list": "read",
+      "set_cells": "act"
+    }
+  },
+  "horizun_c3d_target": "read"
+}

@@ -6,17 +6,26 @@ import hashlib, json, os, sys, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = "horizun-civil3d-mcp"
-VERSION = "0.9.7"
+VERSION = "0.9.8"
 
 server_dir, plugin_dir, out = sys.argv[1:4]
 
+# EIP's "Read and act" (eip-platform DEC-0135): with IT's HorizunCivil3DMcp policy at ReadOnly=1 nothing changes, as
+# before. Otherwise the plug-in asks the person, through the EIP Tools Store, before each applied drawing edit, from any
+# client ("approval": "addin", src/Horizun.Civil3D.Core/EipChangeGate.cs). eip/eip-act.json classes every tool and action
+# from the contract (EipActSection; a test keeps it equal): reads "read", typed edits "act", saving, exports, erasing
+# entities or points, purge, data shortcuts and C# "never". settings.json still narrows what runs.
+with open(os.path.join(REPO, "eip", "eip-act.json"), encoding="utf-8") as f:
+    act_tools = json.load(f)
+
 manifest = {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "start": "server/horizun-civil3d-mcp.exe",
     "args": [],
     "transport": "stdio",
     "env": {},
     "readOnly": {"machinePolicy": {"key": "HKLM\\Software\\Policies\\HorizunCivil3DMcp", "value": "ReadOnly", "equals": 1}},
+    "act": {"policyAllows": 0, "approval": "addin", "tools": act_tools},
     "clients": ["claude-desktop", "claude-code", "vscode"],
 }
 plugin = {"schema": 1, "product": TOOL, "loader": "autodesk", "enforcement": "none"}
