@@ -56,6 +56,19 @@ internal sealed class Dispatcher
         if (refusal != null)
             return Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.PermissionDenied, refusal));
 
+        // EIP fork (DEC-0139): an applied write's confirmation token is checked first, without spending it. One that can no
+        // longer work (expired, used, for another request) is refused as the command would refuse it, before the person is
+        // asked: otherwise they would approve a call that can only fail, and that approval would be used up.
+        if (Hz.Str(parameters, "confirmation_token") is { } token
+            && EipChangeGate.IsAppliedWrite(contract.EffectFor(parameters), parameters))
+        {
+            var peek = _confirmations.Peek(token, contract.Name + ":" + (Hz.Str(parameters, "action") ?? ""),
+                ConfirmationStore.RequestHash(parameters));
+            if (!peek.Ok)
+                return Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.ConfirmationRefused, peek.Message ?? "Confirmation refused.",
+                    new JsonObject { ["confirmation_state"] = peek.StateName }));
+        }
+
         // EIP fork (DEC-0135): every change is approved by the person through the EIP Tools Store, whichever client sends
         // it. Asked here on the pipe thread, before queueing, so a slow or missing Tools Store never holds up Civil 3D and a
         // refusal leaves the confirmation token unused.

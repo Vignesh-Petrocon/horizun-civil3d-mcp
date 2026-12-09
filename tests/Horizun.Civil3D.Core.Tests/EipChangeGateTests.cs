@@ -96,7 +96,8 @@ public class EipChangeGateTests
         var first = gate.Check(tool, Args(act, dryRun: false));
         Assert.Equal(EipCodes.ApprovalPending, first.Code);
         Assert.Contains("EIP Tools Store on DESKTOP-TEST", first.Message);
-        Assert.Contains("confirmation token is still valid", first.Message);
+        Assert.Contains("confirmation token wasn't used", first.Message);
+        Assert.Contains("within 10 minutes of the dry run", first.Message); // DEC-0139: the token doesn't wait for the person
         var asked = Assert.Single(broker.Asked);
         Assert.Equal("horizun-civil3d-mcp", Hz.Str(asked, "toolId"));
         Assert.Equal(tool.Name, Hz.Str(asked, "tool"));
@@ -125,6 +126,10 @@ public class EipChangeGateTests
         var outcome = Gate(new FakeBroker { Answer = answer }).Check(tool, Args(act, dryRun: false));
         Assert.Equal(code, outcome.Code);
         Assert.False(outcome.Approved);
+        // DEC-0139: a denial sends the AI app to a new dry run, not to the same request once 10 minutes have passed (its
+        // token would have expired by then); a missing Tools Store names the installed one.
+        if (code == EipCodes.ApprovalDenied) Assert.Contains("run the dry run again", outcome.Message);
+        if (code == EipCodes.Unavailable) Assert.Contains("A portable copy can't approve changes", outcome.Message);
     }
 
     [Fact]

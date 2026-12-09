@@ -204,6 +204,32 @@ public class ConfirmationTests
     }
 
     [Fact]
+    public void Peek_checks_a_token_without_spending_it()
+    {
+        // EIP fork (eip-platform DEC-0139): checked before the person is asked to approve, so an expired token never
+        // costs them a question.
+        var now = new DateTime(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
+        var store = new ConfirmationStore(() => now);
+        var h = ConfirmationStore.RequestHash(Req);
+        var (token, _) = store.Issue("doc:save", "k", h, "p1");
+
+        Assert.True(store.Peek(token, "doc:save", h).Ok);
+        Assert.True(store.Peek(token, "doc:save", h).Ok); // not spent
+        Assert.Equal(ConfirmationState.Unknown, store.Peek("hz-nope", "doc:save", h).State);
+        Assert.Equal(ConfirmationState.Unknown, store.Peek(null, "doc:save", h).State);
+        Assert.Equal(ConfirmationState.WrongOperation, store.Peek(token, "doc:export", h).State);
+        var other = (JsonObject)Req.DeepClone();
+        other["target_document"] = "b.dwg";
+        Assert.Equal(ConfirmationState.RequestChanged, store.Peek(token, "doc:save", ConfirmationStore.RequestHash(other)).State);
+
+        now = now.AddMinutes(11);
+        Assert.Equal(ConfirmationState.Expired, store.Peek(token, "doc:save", h).State);
+        now = now.AddMinutes(-11);
+        Assert.True(store.Validate(token, "doc:save", "k", h, "p1").Ok);
+        Assert.Equal(ConfirmationState.AlreadyUsed, store.Peek(token, "doc:save", h).State);
+    }
+
+    [Fact]
     public void Replay_after_another_dry_run_is_still_reported_as_already_used()
     {
         var now = new DateTime(2026, 10, 6, 12, 0, 0, DateTimeKind.Utc);
