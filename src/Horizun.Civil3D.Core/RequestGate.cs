@@ -34,6 +34,11 @@ public sealed class RequestGate
         public DateTime StartedUtc { get; internal set; }
         public DateTime FinishedUtc { get; internal set; }
         public int AheadAtAdmission { get; internal set; }
+        /// <summary>
+        /// EIP fork (eip-platform DEC-0143): run the command only as far as its confirmation check, which doesn't spend the
+        /// token, and change nothing. Runs like a dry run (application context).
+        /// </summary>
+        public bool CheckOnly { get; internal set; }
 
         public CommandResult? Result { get; set; }
         public JsonArray HostMessages { get; } = new();
@@ -67,7 +72,7 @@ public sealed class RequestGate
     public string? RunningCommand { get { lock (_lock) return _inFlight?.Command; } }
 
     /// <summary>Enqueue. Refused (null) only when the bounded queue is full: backpressure, nothing queued.</summary>
-    public Request? Begin(string? wireId, string command, JsonObject parameters, out string? refusal)
+    public Request? Begin(string? wireId, string command, JsonObject parameters, out string? refusal, bool checkOnly = false)
     {
         lock (_lock)
         {
@@ -85,6 +90,7 @@ public sealed class RequestGate
                 WireId = wireId,
                 Command = command,
                 Params = parameters,
+                CheckOnly = checkOnly,
                 QueuedUtc = DateTime.UtcNow,
                 AheadAtAdmission = _pending.Count + (_inFlight == null ? 0 : 1),
             };

@@ -97,7 +97,7 @@ public class EipChangeGateTests
         Assert.Equal(EipCodes.ApprovalPending, first.Code);
         Assert.Contains("EIP Tools Store on DESKTOP-TEST", first.Message);
         Assert.Contains("confirmation token wasn't used", first.Message);
-        Assert.Contains("within 10 minutes of the dry run", first.Message); // DEC-0139: the token doesn't wait for the person
+        Assert.Contains("the approval still counts for it", first.Message); // DEC-0143: a new dry run keeps the approval
         var asked = Assert.Single(broker.Asked);
         Assert.Equal("horizun-civil3d-mcp", Hz.Str(asked, "toolId"));
         Assert.Equal(tool.Name, Hz.Str(asked, "tool"));
@@ -128,12 +128,12 @@ public class EipChangeGateTests
         Assert.False(outcome.Approved);
         // DEC-0139: a denial sends the AI app to a new dry run, not to the same request once 10 minutes have passed (its
         // token would have expired by then); a missing Tools Store names the installed one.
-        if (code == EipCodes.ApprovalDenied) Assert.Contains("run the dry run again", outcome.Message);
+        if (code == EipCodes.ApprovalDenied) Assert.Contains("even after a new dry run", outcome.Message); // DEC-0143
         if (code == EipCodes.Unavailable) Assert.Contains("A portable copy can't approve changes", outcome.Message);
     }
 
     [Fact]
-    public void TheKey_CoversTheTokenAndTheDrawing_NotTheKeyOrder()
+    public void TheKey_CoversTheDrawingAndTheChange_NotTheTokenNorTheKeyOrder()
     {
         var gate = Gate(new FakeBroker());
         var a = (JsonObject)JsonNode.Parse("""{"action":"create","dry_run":false,"confirmation_token":"t1","target_document":"Site.dwg"}""")!;
@@ -141,8 +141,25 @@ public class EipChangeGateTests
         Assert.Equal(gate.KeyOf("horizun_c3d_layers", a), gate.KeyOf("horizun_c3d_layers", b));
         var otherToken = (JsonObject)JsonNode.Parse("""{"action":"create","dry_run":false,"confirmation_token":"t2","target_document":"Site.dwg"}""")!;
         var otherDrawing = (JsonObject)JsonNode.Parse("""{"action":"create","dry_run":false,"confirmation_token":"t1","target_document":"Other.dwg"}""")!;
-        Assert.NotEqual(gate.KeyOf("horizun_c3d_layers", a), gate.KeyOf("horizun_c3d_layers", otherToken));
+        // DEC-0143: the person approves the change they read, not one dry run's token, which they never see. After the
+        // drawing moves and the dry run is run again, the new token's request finds the same approval.
+        Assert.Equal(gate.KeyOf("horizun_c3d_layers", a), gate.KeyOf("horizun_c3d_layers", otherToken));
+        Assert.Equal(EipChangeGate.Summary(Contract.Find("horizun_c3d_layers")!, a), EipChangeGate.Summary(Contract.Find("horizun_c3d_layers")!, otherToken));
         Assert.NotEqual(gate.KeyOf("horizun_c3d_layers", a), gate.KeyOf("horizun_c3d_layers", otherDrawing));
+        var otherChange = (JsonObject)JsonNode.Parse("""{"action":"create","dry_run":false,"confirmation_token":"t1","target_document":"Site.dwg","new_name":"X"}""")!;
+        Assert.NotEqual(gate.KeyOf("horizun_c3d_layers", a), gate.KeyOf("horizun_c3d_layers", otherChange));
+    }
+
+    [Fact]
+    public void WouldAsk_ExactlyForTheCallsTheGateAsksAbout()
+    {
+        // DEC-0143: the dispatcher checks the confirmation against the drawing first for these, and only these.
+        var (tool, act, never) = WithActions();
+        Assert.True(Gate(new FakeBroker()).WouldAsk(tool, Args(act, dryRun: false)));
+        Assert.False(Gate(new FakeBroker()).WouldAsk(tool, Args(act, dryRun: true)));   // a dry run
+        Assert.False(Gate(new FakeBroker()).WouldAsk(tool, Args(act, dryRun: null)));   // Horizun's default: a dry run
+        Assert.False(Gate(new FakeBroker(), ReadOnly).WouldAsk(tool, Args(act, dryRun: false))); // Settings refuses it
+        Assert.False(Gate(new FakeBroker()).WouldAsk(tool, Args(never!, dryRun: false))); // never: refused without asking
     }
 
     // ---------------- EIP's act section, from the contract ----------------

@@ -110,9 +110,12 @@ public sealed class ConfirmationStore
         return (e.Token, e.ExpiresUtc);
     }
 
-    /// <summary>Check a token against the situation NOW. On success the token is spent.</summary>
+    /// <summary>
+    /// Check a token against the situation NOW. On success the token is spent, unless <paramref name="spend"/> is false
+    /// (EIP fork, eip-platform DEC-0143: the check before the person's approval is taken, with the plan recomputed).
+    /// </summary>
     public ConfirmationCheck Validate(string? token, string operation, string documentKey, string requestHash,
-                                      string? planFingerprintNow)
+                                      string? planFingerprintNow, bool spend = true)
     {
         lock (_lock)
         {
@@ -150,7 +153,7 @@ public sealed class ConfirmationStore
                     "resolves to are not what was rehearsed (a user edit or undo, or Civil 3D updating dependent " +
                     "objects in the background right after a previous write). Nothing was changed. Re-run the dry " +
                     "run and approve the current plan.");
-            e.Used = true;
+            if (spend) e.Used = true;
             return new(ConfirmationState.Valid, null);
         }
     }

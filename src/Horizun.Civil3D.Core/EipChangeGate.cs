@@ -129,8 +129,9 @@ public sealed class EipChangeGate
                 go.Code = EipCodes.ApprovalDenied;
                 // DEC-0139: the token from the dry run lasts 10 minutes too, so a retry needs a new dry run and its new token,
                 // which is a new request: the person is asked again.
-                go.Message = "The person denied " + what + " in the EIP Tools Store, so it didn't run. Don't send the same request again: it stays denied. " +
-                             "If the person wants it after all, run the dry run again and send the change with its new confirmation token; the person is asked again.";
+                // DEC-0143: the token isn't part of the request, so a new dry run doesn't make it a new one.
+                go.Message = "The person denied " + what + " in the EIP Tools Store, so it didn't run. Don't send it again, even after a new dry run: " +
+                             "the same change stays denied for up to 10 minutes; after that, sending it asks the person again.";
                 return go;
             case "refused":
                 go.Code = EipCodes.NotAllowed;
@@ -139,8 +140,8 @@ public sealed class EipChangeGate
             default:
                 go.Code = EipCodes.ApprovalPending;
                 go.Message = "Waiting for the person's approval of " + what + " in the EIP Tools Store on " + _computer + ". Nothing ran yet, " +
-                             "and the confirmation token wasn't used. Ask them to approve it there, then send exactly the same request again " +
-                             "within 10 minutes of the dry run, while its token lasts. After that, run the dry run again: its new token is a new request to approve.";
+                             "and the confirmation token wasn't used. Ask them to approve it there, then send the same request again. If its token has " +
+                             "expired by then (10 minutes after the dry run), run the dry run again and send the change with the new token: the approval still counts for it.";
                 return go;
         }
     }
@@ -165,10 +166,31 @@ public sealed class EipChangeGate
     }
 
     /// <summary>
-    /// This exact request: tool id, Windows user, tool and its arguments as canonical JSON. The arguments carry the
-    /// drawing (target_document) and the dry run's confirmation token, so the person approves that plan on that drawing.
+    /// This exact request: tool id, Windows user, tool and its arguments as canonical JSON, without the dry run's
+    /// confirmation token. The person approves the change they read on that drawing (target_document is an argument), not
+    /// one dry run's token, which they never see (eip-platform DEC-0143): when the drawing moves and the AI app runs the dry
+    /// run again, the new token's request is the same request, so the approval isn't lost. Horizun's own confirmation check
+    /// still guards the run, and one approval still allows one run.
     /// </summary>
-    public string KeyOf(string tool, JsonObject? args) => Hz.Sha256Hex(ToolId + "\n" + _user + "\n" + tool + "\n" + Hz.Canonical(args));
+    public string KeyOf(string tool, JsonObject? args)
+    {
+        var request = new JsonObject();
+        if (args != null)
+            foreach (var kv in args)
+                if (kv.Key != "confirmation_token") request[kv.Key] = kv.Value?.DeepClone();
+        return Hz.Sha256Hex(ToolId + "\n" + _user + "\n" + tool + "\n" + Hz.Canonical(request));
+    }
+
+    /// <summary>
+    /// Whether <see cref="Check"/> would ask the person about this call (an applied typed edit, with the machine policy not
+    /// read-only): the dispatcher then checks the confirmation against the drawing first (DEC-0143).
+    /// </summary>
+    public bool WouldAsk(ToolContract contract, JsonObject? args)
+    {
+        if (_policy().ForcesReadOnly) return false;
+        var effect = contract.EffectFor(args);
+        return effect < ToolEffect.FullWrite && IsAppliedWrite(effect, args);
+    }
 
     /// <summary>What the person reads: the tool, its action, and the arguments in short (no token, no long values).</summary>
     public static string Summary(ToolContract contract, JsonObject? args)

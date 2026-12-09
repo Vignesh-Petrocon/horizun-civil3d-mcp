@@ -29,6 +29,9 @@ internal interface ICommand
     CommandResult Execute(CommandContext ctx);
 }
 
+/// <summary>EIP fork (eip-platform DEC-0143): a check-only run reached its confirmation check, and it holds.</summary>
+internal sealed class HzConfirmationChecked : Exception { }
+
 internal sealed class CommandContext
 {
     public required JsonObject Args { get; init; }
@@ -37,6 +40,12 @@ internal sealed class CommandContext
     public required ConfirmationStore Confirmations { get; init; }
     public required JsonArray HostMessages { get; init; }
     public required int Year { get; init; }
+
+    /// <summary>
+    /// EIP fork (eip-platform DEC-0143): run only as far as the confirmation check, which doesn't spend the token, then stop
+    /// (<see cref="HzConfirmationChecked"/>). A write in such a run is refused.
+    /// </summary>
+    public bool CheckOnly { get; init; }
 
     public string? Action => Hz.Str(Args, "action");
 
@@ -147,6 +156,8 @@ internal sealed class CommandContext
     /// <summary>Lock (one undo step, labelled), run, commit. A failed commit throws.</summary>
     public T Write<T>(Document doc, string undoLabel, Func<Transaction, T> body, bool recordUndo = true)
     {
+        // A check-only run stops at its confirmation check; reaching a write means a command didn't ask for one (DEC-0143).
+        if (CheckOnly) throw new HzRefusal(ErrorCodes.Internal, "A check of this change reached a write without a confirmation check. Nothing was changed.");
         if (doc.IsReadOnly)
             throw new HzRefusal(ErrorCodes.ReadOnlyDocument,
                 "'" + Path.GetFileName(doc.Name) + "' is open read-only. Nothing was changed.");
@@ -207,11 +218,12 @@ internal sealed class CommandContext
     public void RequireConfirmation(Document doc, JsonNode planNow)
     {
         var check = Confirmations.Validate(Hz.Str(Args, "confirmation_token"), Operation, DocumentKey(doc),
-            ConfirmationStore.RequestHash(Args), ConfirmationStore.PlanFingerprint(planNow));
+            ConfirmationStore.RequestHash(Args), ConfirmationStore.PlanFingerprint(planNow), spend: !CheckOnly);
         if (!check.Ok)
             throw new HzRefusal(
                 check.State == ConfirmationState.Missing ? ErrorCodes.ConfirmationRequired : ErrorCodes.ConfirmationRefused,
                 check.Message ?? "Confirmation refused.",
                 new JsonObject { ["confirmation_state"] = check.StateName });
+        if (CheckOnly) throw new HzConfirmationChecked();
     }
 }
