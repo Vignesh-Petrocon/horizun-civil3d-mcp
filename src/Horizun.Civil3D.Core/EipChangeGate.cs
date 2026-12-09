@@ -7,7 +7,8 @@
 //   * a typed drawing edit (SafeWrite) with dry_run false is asked of the person through the EIP Tools Store: the
 //     first call is refused with "waiting for approval" (the confirmation token is NOT used up), and once the person
 //     allows it there, the same call again runs, once;
-//   * saving, exporting, erasing, purging, data shortcuts (FullWrite) and C# (UnsafeCode) are refused, dry run or not
+//   * saving, exporting, erasing, purging, publishing or changing data-shortcut projects (FullWrite) and C# (UnsafeCode)
+//     are refused, dry run or not; referencing a data shortcut is an edit the person is asked about
 //     (EIP's never list, built from this contract: EipActSection);
 //   * dry runs, reads and target changes pass as before: they change no drawing;
 //   * without an EIP Tools Store that checks the licence first (1.11.0 or later, running as this person), nothing
@@ -93,7 +94,7 @@ public sealed class EipChangeGate
         {
             Event(go, "refused-never");
             go.Code = EipCodes.Never;
-            go.Message = what + " is never available to AI apps through EIP: no setting allows it (saving, exporting, erasing, purging, data shortcuts and " +
+            go.Message = what + " is never available to AI apps through EIP: no setting allows it (saving, exporting, erasing, purging, publishing data shortcuts and " +
                          "C# stay with the person). Nothing ran. Ask the person to do it themselves in Civil 3D. You can still read the drawing.";
             return go;
         }
