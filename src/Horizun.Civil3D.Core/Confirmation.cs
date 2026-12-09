@@ -155,6 +155,39 @@ public sealed class ConfirmationStore
         }
     }
 
+    /// <summary>
+    /// The checks that need no drawing (the token exists, isn't used or expired, is for this operation and this request),
+    /// without spending it. EIP fork (eip-platform DEC-0139): run before the person is asked to approve an applied write, so
+    /// a token that can no longer work never costs the person a question, nor uses up their approval. The full
+    /// <see cref="Validate"/> still runs when the command does.
+    /// </summary>
+    public ConfirmationCheck Peek(string? token, string operation, string requestHash)
+    {
+        lock (_lock)
+        {
+            if (string.IsNullOrWhiteSpace(token) || !_issued.TryGetValue(token!, out var e))
+                return new(ConfirmationState.Unknown,
+                    "No such confirmation token. Tokens are single-use, expire after 10 minutes and do not survive a " +
+                    "Civil 3D restart. Re-run the dry run. Nothing was changed.");
+            if (e.Used)
+                return new(ConfirmationState.AlreadyUsed,
+                    "That confirmation was already used. One approval authorises one execution. Re-run the dry run to " +
+                    "see the CURRENT plan. Nothing was changed.");
+            if (_now() > e.ExpiresUtc)
+                return new(ConfirmationState.Expired,
+                    "That confirmation expired (issued " + e.IssuedUtc.ToString("u") + "). The drawing may have moved " +
+                    "since. Re-run the dry run. Nothing was changed.");
+            if (!string.Equals(e.Operation, operation, StringComparison.Ordinal))
+                return new(ConfirmationState.WrongOperation,
+                    "That confirmation was issued for '" + e.Operation + "', not '" + operation + "'. Nothing was changed.");
+            if (!string.Equals(e.RequestHash, requestHash, StringComparison.Ordinal))
+                return new(ConfirmationState.RequestChanged,
+                    "THIS REQUEST IS NOT THE ONE THAT WAS REHEARSED: at least one field differs from the dry run. " +
+                    "Nothing was changed. Re-run the dry run with exactly the request you intend to apply.");
+            return new(ConfirmationState.Valid, null);
+        }
+    }
+
     public int OutstandingCount { get { lock (_lock) { Prune(); return _issued.Count(kv => !kv.Value.Used); } } }
 
     // Spent tokens are kept until they expire, so a replay is reported as "already used" (one approval, one

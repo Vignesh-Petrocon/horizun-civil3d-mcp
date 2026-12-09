@@ -115,8 +115,9 @@ public sealed class EipChangeGate
         if (reply == null || Hz.Bool(reply, "checked") != true)
         {
             go.Code = EipCodes.Unavailable;
-            go.Message = what + " didn't run: a change needs the EIP Tools Store (1.11.0 or later) running and signed in on " + _computer +
-                         ", to check the licence and ask the person. Nothing ran. You can still read the drawing.";
+            // DEC-0139: only the installed Tools Store can approve, so a portable copy, or the console agent, isn't enough.
+            go.Message = what + " didn't run: a change needs the EIP Tools Store (1.11.0 or later), installed with its Setup, running and signed in on " +
+                         _computer + ", to check the licence and ask the person. A portable copy can't approve changes. Nothing ran. You can still read the drawing.";
             return go;
         }
         switch (Hz.Str(reply, "approval"))
@@ -126,7 +127,10 @@ public sealed class EipChangeGate
                 return go;
             case "denied":
                 go.Code = EipCodes.ApprovalDenied;
-                go.Message = "The person denied " + what + " in the EIP Tools Store, so it didn't run. The same request stays denied for up to 10 minutes; after that, sending it again asks the person again.";
+                // DEC-0139: the token from the dry run lasts 10 minutes too, so a retry needs a new dry run and its new token,
+                // which is a new request: the person is asked again.
+                go.Message = "The person denied " + what + " in the EIP Tools Store, so it didn't run. Don't send the same request again: it stays denied. " +
+                             "If the person wants it after all, run the dry run again and send the change with its new confirmation token; the person is asked again.";
                 return go;
             case "refused":
                 go.Code = EipCodes.NotAllowed;
@@ -135,7 +139,8 @@ public sealed class EipChangeGate
             default:
                 go.Code = EipCodes.ApprovalPending;
                 go.Message = "Waiting for the person's approval of " + what + " in the EIP Tools Store on " + _computer + ". Nothing ran yet, " +
-                             "and the confirmation token is still valid. Ask them to approve it there, then send exactly the same request again.";
+                             "and the confirmation token wasn't used. Ask them to approve it there, then send exactly the same request again " +
+                             "within 10 minutes of the dry run, while its token lasts. After that, run the dry run again: its new token is a new request to approve.";
                 return go;
         }
     }

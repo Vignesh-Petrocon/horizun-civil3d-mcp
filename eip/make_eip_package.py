@@ -6,7 +6,7 @@ import hashlib, json, os, sys, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = "horizun-civil3d-mcp"
-VERSION = "0.9.9"
+VERSION = "0.9.10"
 
 server_dir, plugin_dir, out = sys.argv[1:4]
 
@@ -25,7 +25,7 @@ manifest = {
     "transport": "stdio",
     "env": {},
     "readOnly": {"machinePolicy": {"key": "HKLM\\Software\\Policies\\HorizunCivil3DMcp", "value": "ReadOnly", "equals": 1}},
-    "act": {"policyAllows": 0, "approval": "addin", "tools": act_tools},
+    "act": {"policyAllows": 0, "approval": "addin", "dryRunArgument": "dry_run", "tools": act_tools},
     "clients": ["claude-desktop", "claude-code", "vscode"],
 }
 plugin = {"schema": 1, "product": TOOL, "loader": "autodesk", "enforcement": "none"}
