@@ -230,6 +230,21 @@ public class ConfirmationTests
     }
 
     [Fact]
+    public void Validate_without_spending_checks_the_plan_and_keeps_the_token()
+    {
+        // EIP fork (eip-platform DEC-0143): the check before the person's approval is taken recomputes the plan, so a drawing
+        // that moved is caught there, and a good token stays usable for the real run.
+        var store = new ConfirmationStore();
+        var h = ConfirmationStore.RequestHash(Req);
+        var (token, _) = store.Issue("doc:save", "k", h, "p1");
+        Assert.Equal(ConfirmationState.StalePlan, store.Validate(token, "doc:save", "k", h, "p2", spend: false).State);
+        Assert.True(store.Validate(token, "doc:save", "k", h, "p1", spend: false).Ok);
+        Assert.True(store.Validate(token, "doc:save", "k", h, "p1", spend: false).Ok); // not spent
+        Assert.True(store.Validate(token, "doc:save", "k", h, "p1").Ok);
+        Assert.Equal(ConfirmationState.AlreadyUsed, store.Validate(token, "doc:save", "k", h, "p1", spend: false).State);
+    }
+
+    [Fact]
     public void Replay_after_another_dry_run_is_still_reported_as_already_used()
     {
         var now = new DateTime(2026, 10, 6, 12, 0, 0, DateTimeKind.Utc);

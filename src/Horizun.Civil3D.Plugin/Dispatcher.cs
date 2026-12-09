@@ -69,6 +69,16 @@ internal sealed class Dispatcher
                     new JsonObject { ["confirmation_state"] = peek.StateName }));
         }
 
+        // EIP fork (DEC-0143): before the Tools Store is asked, or takes an approval, the confirmation is checked against the
+        // drawing as it is now, without spending it: the plan is computed again, as a dry run would, on Civil 3D's thread. A
+        // drawing that moved since the dry run is refused here, so neither the person's question nor their approval is used
+        // on a call that can only fail. This runs on every send, the retry after Allow included.
+        if (Hz.Str(parameters, "confirmation_token") != null && ChangeGate.WouldAsk(contract, parameters))
+        {
+            var (checkReply, checkResult) = RunQueued(wireId, command, parameters, timeoutMs, checkOnly: true);
+            if (checkResult is not { Success: true }) return checkReply;
+        }
+
         // EIP fork (DEC-0135): every change is approved by the person through the EIP Tools Store, whichever client sends
         // it. Asked here on the pipe thread, before queueing, so a slow or missing Tools Store never holds up Civil 3D and a
         // refusal leaves the confirmation token unused.
@@ -76,8 +86,16 @@ internal sealed class Dispatcher
         if (eip.Refused)
             return Wire.Reply(wireId, CommandResult.Fail(eip.Code!, eip.Message!));
 
-        var r = Gate.Begin(wireId, command, parameters, out var full);
-        if (r == null) return Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.QueueFull, full!));
+        var (reply, result) = RunQueued(wireId, command, parameters, timeoutMs, checkOnly: false);
+        if (result is { Success: true }) ChangeGate.Ran(eip);
+        return reply;
+    }
+
+    /// <summary>Queues one run and waits for it; the result is null when it never finished (busy, not responding, timeout).</summary>
+    private (JsonObject Reply, CommandResult? Result) RunQueued(string? wireId, string command, JsonObject parameters, int timeoutMs, bool checkOnly)
+    {
+        var r = Gate.Begin(wireId, command, parameters, out var full, checkOnly);
+        if (r == null) return (Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.QueueFull, full!)), null);
 
         UiPump.Kick();
         var sw = Stopwatch.StartNew();
@@ -89,33 +107,32 @@ internal sealed class Dispatcher
                 var snap = UiPump.State;
                 busyFor = snap.Quiescent && snap.AgeSeconds < 2 ? 0 : busyFor + SliceMs / 1000.0;
                 if (!snap.Quiescent && snap.AgeSeconds < 2 && busyFor >= BusyGraceSeconds && TryWithdraw(r))
-                    return Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.Busy,
+                    return (Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.Busy,
                         "Civil 3D is busy: " + snap.BusyDescription() + ". The request was withdrawn and NOTHING RAN. " +
                         "The bridge never sends ESC or cancels your work: finish or cancel it in Civil 3D, then call again.",
                         new JsonObject { ["cmdactive"] = snap.CmdActive, ["cmdnames"] = snap.CmdNames, ["modal_open"] = snap.ModalOpen }),
-                        null, Queue(r, sw));
+                        null, Queue(r, sw)), null);
                 if (snap.AgeSeconds >= NotRespondingSeconds && sw.Elapsed.TotalSeconds >= NotRespondingSeconds && TryWithdraw(r))
-                    return Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.NotResponding,
+                    return (Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.NotResponding,
                         "Civil 3D's main thread has not responded for " + (int)snap.AgeSeconds + " s (a long operation or a " +
-                        "hang). The request was withdrawn and NOTHING RAN."), null, Queue(r, sw));
+                        "hang). The request was withdrawn and NOTHING RAN."), null, Queue(r, sw)), null);
             }
             if (sw.ElapsedMilliseconds >= timeoutMs)
             {
                 if (TryWithdraw(r))
-                    return Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.Timeout,
+                    return (Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.Timeout,
                         "Timed out after " + timeoutMs / 1000 + " s while WAITING in the queue. It NEVER STARTED: nothing ran."),
-                        null, Queue(r, sw));
+                        null, Queue(r, sw)), null);
                 Gate.Abandon(r);
-                return Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.Timeout,
+                return (Wire.Reply(wireId, CommandResult.Fail(ErrorCodes.Timeout,
                     "Timed out after " + timeoutMs / 1000 + " s, but the command IS STILL RUNNING inside Civil 3D and cannot be " +
                     "interrupted. Its result is unknown: check the drawing (horizun_c3d_query) before repeating any write."),
-                    null, Queue(r, sw));
+                    null, Queue(r, sw)), null);
             }
         }
 
         var result = r.Result ?? CommandResult.Fail(ErrorCodes.Internal, "The command finished without a result.");
-        if (result.Success) ChangeGate.Ran(eip);
-        return Wire.Reply(wireId, result, r.HostMessages, Queue(r, sw));
+        return (Wire.Reply(wireId, result, r.HostMessages, Queue(r, sw)), result);
     }
 
     /// <summary>Remove a request that has not started. False if it started meanwhile.</summary>
@@ -151,8 +168,9 @@ internal sealed class Dispatcher
         // runs stay in application context. The request stays in flight until the callback completes it.
         var contract = Contract.FindByCommand(r.Command);
         var effect = contract?.EffectFor(r.Params);
-        var appliedWrite = effect == ToolEffect.UnsafeCode // C# has no dry run: always one undoable command
-                           || (effect >= ToolEffect.SafeWrite && Hz.Bool(r.Params, "dry_run") == false);
+        var appliedWrite = !r.CheckOnly // a check changes nothing: it runs like a dry run (DEC-0143)
+                           && (effect == ToolEffect.UnsafeCode // C# has no dry run: always one undoable command
+                               || (effect >= ToolEffect.SafeWrite && Hz.Bool(r.Params, "dry_run") == false));
         if (appliedWrite)
         {
             try
@@ -197,10 +215,16 @@ internal sealed class Dispatcher
                 Confirmations = _confirmations,
                 HostMessages = r.HostMessages,
                 Year = _year,
+                CheckOnly = r.CheckOnly,
             };
             // Events fired by the bridge's own work are not "the drawing moved" (see DrawingRevision).
             using (Civil.DrawingRevision.Quiet())
                 r.Result = _commands[r.Command].Execute(ctx);
+        }
+        catch (HzConfirmationChecked)
+        {
+            // DEC-0143: the confirmation holds against the drawing as it is now; nothing was changed or spent.
+            r.Result = CommandResult.Ok(new JsonObject { ["confirmation_checked"] = true });
         }
         catch (HzRefusal e)
         {
