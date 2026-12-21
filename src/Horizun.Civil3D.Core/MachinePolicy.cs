@@ -4,8 +4,8 @@
 // HKLM\SOFTWARE\Policies\HorizunCivil3DMcp, value ReadOnly (DWORD) = 1 makes this
 // computer read-only for every user, whatever settings.json says, and keeps the
 // C# escape hatch off. Only administrators can write under HKLM\SOFTWARE\Policies
-// (Group Policy, Intune), so neither the person, the AI app nor the "Canal C#" /
-// "Escritura completa" buttons can lift it.
+// (Group Policy, Intune), so neither the person, the AI app nor the "C# channel" /
+// "Full write" buttons can lift it.
 //
 // The server and the plug-in both apply it (Settings.Load). A key that exists but
 // can't be read, or a ReadOnly value of the wrong type, fails closed to read-only.

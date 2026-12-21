@@ -89,6 +89,6 @@ Primary references:
 
 ## Deterministic fixture and live verifier (v0.3.0)
 
-1. In Civil 3D, start a NEW drawing from a Civil 3D template and run `HZ_BUILD_FIXTURE` (or click Horizun Hub > Dibujo de ensayo).
+1. In Civil 3D, start a NEW drawing from a Civil 3D template and run `HZ_BUILD_FIXTURE` (or click Horizun Hub > Test drawing).
 2. Run `python scripts/verify_live.py`. It prints PASS/FAIL per step and writes `fixtures\verify-<time>.json`.
 3. Do one UNDO in Civil 3D and confirm the last write reverts as a single step (manual).
