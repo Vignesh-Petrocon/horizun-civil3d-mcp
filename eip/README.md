@@ -9,7 +9,7 @@ community edition 0.9.7) is published through EIP's Tools Store as an "MCP serve
 One thing, on branch `eip/machine-policy` from tag `v0.9.7`:
 
 - `HKLM\SOFTWARE\Policies\HorizunCivil3DMcp`, value `ReadOnly` (DWORD) = 1, forces the `read_only` permission profile
-  and keeps the C# tool off, whatever `settings.json`, the "Canal C#" button or the "Escritura completa" button say.
+  and keeps the C# tool off, whatever `settings.json`, the "C# channel" button or the "Full write" button say.
   The buttons write nothing while it is set.
 - A key that exists but can't be read, or a `ReadOnly` value of the wrong type, fails closed to read-only.
 - The server and the plug-in both apply it (`Settings.Load`, `src/Horizun.Civil3D.Core/MachinePolicy.cs`).
@@ -56,7 +56,7 @@ their NuGet packages; no Civil 3D install is needed:
 ```powershell
 dotnet publish src/Horizun.Civil3D.Server/Horizun.Civil3D.Server.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o out/server
 dotnet build src/Horizun.Civil3D.Plugin/Horizun.Civil3D.Plugin.csproj -c Release -p:Civil3DYear=2026 -p:Civil3DRuntime=net10 -p:HorizunEdition=release -p:AcadDir=<reference folder> -o out/plugin2026
-python -I eip/make_eip_package.py out/server out/plugin2026 out/horizun-civil3d-mcp-0.9.11-eip.zip
+python -I eip/make_eip_package.py out/server out/plugin2026 out/horizun-civil3d-mcp-0.9.13-eip.zip
 ```
 
 The package:

@@ -29,7 +29,7 @@
 .PARAMETER SkipTests
   Skip the unit tests (not recommended).
 .PARAMETER Edition
-  development (default): developer buttons (Dibujo de ensayo, Sondeo API) on the Horizun Hub ribbon.
+  development (default): developer buttons (Test drawing, API probe) on the Horizun Hub ribbon.
   release: the edition people use; no developer buttons. Use it with -PackageOut.
 .PARAMETER PackageOut
   Build and write an installable .zip instead of installing. Whoever receives it extracts it and runs

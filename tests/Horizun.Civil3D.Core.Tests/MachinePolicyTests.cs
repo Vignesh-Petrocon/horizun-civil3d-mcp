@@ -5,7 +5,7 @@ namespace Horizun.Civil3D.Core.Tests;
 
 /// <summary>
 /// EIP fork: HKLM\SOFTWARE\Policies\HorizunCivil3DMcp ReadOnly = 1 makes the computer read-only whatever settings.json,
-/// the "Canal C#" or the "Escritura completa" switch say. A policy that can't be read fails closed.
+/// the "C# channel" or the "Full write" switch say. A policy that can't be read fails closed.
 /// </summary>
 public class MachinePolicyTests : IDisposable
 {
