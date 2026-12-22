@@ -56,7 +56,7 @@ their NuGet packages; no Civil 3D install is needed:
 ```powershell
 dotnet publish src/Horizun.Civil3D.Server/Horizun.Civil3D.Server.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o out/server
 dotnet build src/Horizun.Civil3D.Plugin/Horizun.Civil3D.Plugin.csproj -c Release -p:Civil3DYear=2026 -p:Civil3DRuntime=net10 -p:HorizunEdition=release -p:AcadDir=<reference folder> -o out/plugin2026
-python -I eip/make_eip_package.py out/server out/plugin2026 out/horizun-civil3d-mcp-0.9.13-eip.zip
+python -I eip/make_eip_package.py out/server out/plugin2026 out/horizun-civil3d-mcp-0.9.14-eip.zip
 ```
 
 The package:
